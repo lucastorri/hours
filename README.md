@@ -2,7 +2,7 @@
 
 Format transformers for canonical `.hours` files owned by the [Todo CLI](https://github.com/lucastorri/todo).
 
-This repository deliberately has no hours parser or editor grammar. `todo hours` owns validation, vault resolution, creation, appending, raw reads, and the versioned JSON contract. This CLI only converts that JSON to output formats.
+This repository deliberately has no hours parser or editor grammar. `todo hours` owns validation, vault resolution, creation, appending, raw reads, and the versioned JSON contract. This CLI reports on and converts that JSON.
 
 ## Requirements
 
@@ -46,6 +46,124 @@ Supported format names:
 `--interval YYYY-MM` limits any format to one month. `--input` defaults to `project.hours` when `--vault` is absent.
 
 Set `TODO_BIN` to an alternate Todo executable when testing or when it is not on `PATH`.
+
+## Monthly capacity
+
+Record the first contractual day in the project's `.hours` file:
+
+```text
+@start=2026-11-09
+```
+
+Then compare one month's recorded hours with its weekday allowance:
+
+```sh
+hours capacity --vault 'Work/Client' --interval 2026-11
+```
+
+The allowance is Monday–Friday from the later of the month's first day and
+`@start`, inclusive, multiplied by `hoursPerDay` from the invoice
+configuration. Public holidays are not subtracted. Without `@start`, the
+project is treated as active for the whole month. Without `--interval`, the
+current month is used.
+
+The command prints only the balance: `You can add 8 extra hours.` in green, or
+`You have 2 extra hours.` in red. Colour is emitted only when stdout is a
+terminal.
+
+## Invoices
+
+Put the project's contractual rate in the `.hours` file:
+
+```text
+@rate=135/hour
+```
+
+For a daily rate, use `day` to take the configured hours per day:
+
+```text
+@rate=850/day
+```
+
+Then create one monthly invoice:
+
+```sh
+hours invoice \
+  --vault 'Work/Client' \
+  --interval 2026-11 \
+  --number 2026-12-01 \
+  --date 2026-12-01 \
+  --description 'Softwareentwicklung im November 2026' \
+  --output ./2026-12-01.pdf
+```
+
+The result is a German-language PDF/A-3 invoice with embedded ZUGFeRD/Factur-X
+EN 16931 XML. Both the XML schema and EN 16931 business rules are validated
+before the file is written. `--interval`, `--number`, `--description`, and
+`--output` are required; `--date` defaults to today. An existing output file
+is never overwritten.
+
+`@rate` uses `<amount>/hour` for hourly work or `<daily-amount>/day` for a
+daily contract. `hoursPerDay` in the invoice configuration supplies the
+conversion from tracked hours to invoice days. A project may override it
+explicitly, for example `@rate=850/7.5`. The invoice retains days and the daily
+rate as its quantity and unit price. `--rate` overrides `@rate` for an
+exceptional invoice; an amount without a basis is accepted there as an hourly
+rate for compatibility.
+
+Invoice identity, recipient, tax, and payment data live outside the repository
+at `${XDG_CONFIG_HOME:-~/.config}/hours/invoice.json`. Use `--config <path>` to
+select another file. Start with `reviewed: false`; change it to `true` only after
+replacing and checking every value:
+
+```json
+{
+  "version": 1,
+  "reviewed": false,
+  "seller": {
+    "name": "Your current legal name",
+    "address": {
+      "line1": "Current street and number",
+      "postalCode": "Current postal code",
+      "city": "Current city",
+      "country": "DE"
+    },
+    "email": "current@example.com",
+    "phone": "+49 ...",
+    "taxRegistration": {
+      "value": "Current tax number or VAT ID",
+      "scheme": "FC"
+    },
+    "iban": "Current IBAN",
+    "bic": "Current BIC"
+  },
+  "buyer": {
+    "name": "Client's legal name",
+    "contact": "Accounts-payable contact",
+    "address": {
+      "line1": "Client street and number",
+      "postalCode": "Client postal code",
+      "city": "Client city",
+      "country": "DE"
+    },
+    "email": "invoices@client.example"
+  },
+  "vatRate": 19,
+  "hoursPerDay": 8,
+  "dueDays": 10
+}
+```
+
+`taxRegistration.scheme` is `FC` for a German tax number and `VA` for a VAT ID.
+The optional `buyer.reference` holds a purchase-order, customer, or routing
+reference when the client requires one.
+
+The invoice number is explicit because it belongs to the seller's unique
+numbering system; this tool does not invent or keep that accounting sequence.
+The configuration gate prevents the old generator's stale personal data from
+being copied silently. Format validation cannot verify that business facts
+such as addresses, tax treatment, service description, or invoice number are
+true.
 
 ## Development
 
