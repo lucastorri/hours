@@ -1,10 +1,14 @@
 import { validate } from "@attestwire/en16931";
 import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { parseInvoiceConfig } from "../src/invoice/config.ts";
-import { invoiceDefaults } from "../src/invoice/defaults.ts";
+import { invoiceDefaults, invoiceFileName } from "../src/invoice/defaults.ts";
 import { createInvoiceModel } from "../src/invoice/model.ts";
 import { createInvoicePdf } from "../src/invoice/pdf.ts";
+import { writeInvoice } from "../src/invoice/index.ts";
 import type { HoursDocument } from "../src/types.ts";
 
 const configSource = {
@@ -145,6 +149,68 @@ test("invoice defaults follow the service month and cross year boundaries", () =
     issueDate: "2027-01-04",
     description: "Softwareentwicklung im Dezember 2026",
   });
+});
+
+test("invoice filenames use the date, number, client, project, and interval", () => {
+  assert.equal(
+    invoiceFileName(invoice, "Fallback Client"),
+    "2026-11-30-2026-12-end-client-dispatching-2026-11.pdf",
+  );
+});
+
+test("invoice output accepts directories and falls back to the configured directory", async () => {
+  const root = await mkdtemp(join(tmpdir(), "hours-invoice-output-"));
+  try {
+    const configPath = join(root, "invoice.json");
+    const configuredDirectory = join(root, "configured");
+    await writeFile(
+      configPath,
+      JSON.stringify({ ...configSource, outputDirectory: configuredDirectory }),
+    );
+
+    const configuredOutput = await writeInvoice({
+      document,
+      interval: "2026-11",
+      issueDate: "2026-12-03",
+      config: configPath,
+    });
+    assert.equal(
+      configuredOutput,
+      join(
+        configuredDirectory,
+        "2026-12-03-2026-12-01-end-client-dispatching-2026-11.pdf",
+      ),
+    );
+    assert.equal((await readFile(configuredOutput)).subarray(0, 5).toString("ascii"), "%PDF-");
+
+    const explicitDirectory = join(root, "explicit");
+    const explicitOutput = await writeInvoice({
+      document,
+      interval: "2026-11",
+      issueDate: "2026-12-04",
+      output: explicitDirectory,
+      config: configPath,
+    });
+    assert.equal(
+      explicitOutput,
+      join(
+        explicitDirectory,
+        "2026-12-04-2026-12-01-end-client-dispatching-2026-11.pdf",
+      ),
+    );
+
+    const exactFile = join(root, "chosen-name.pdf");
+    const exactOutput = await writeInvoice({
+      document,
+      interval: "2026-11",
+      issueDate: "2026-12-05",
+      output: exactFile,
+      config: configPath,
+    });
+    assert.equal(exactOutput, exactFile);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test("invoice config must be explicitly reviewed and rejects misspelled fields", () => {

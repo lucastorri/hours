@@ -28,7 +28,7 @@ Invoice:
       --date <YYYY-MM-DD>        issue date (default: today)
       --rate <rate[/basis]>      override @rate; e.g. 135/hour or 850/day
       --description <text>      invoiced service (default: interval in German)
-      --output <path.pdf>       new PDF to create; existing files are refused
+      --output <path>           PDF path or directory (default: config)
       --config <path>           invoice and hours-per-day configuration
 
 Options:
@@ -97,7 +97,6 @@ const main = async (): Promise<void> => {
 
   if (positionals[0] === "invoice" && positionals.length === 1) {
     const interval = required(values.interval, "--interval");
-    const invoiceOutput = required(values.output, "--output");
     const document = await loadDocument();
     const output = await writeInvoice({
       document,
@@ -106,10 +105,10 @@ const main = async (): Promise<void> => {
       ...(values.date === undefined ? {} : { issueDate: values.date }),
       ...(values.rate === undefined ? {} : { rate: values.rate }),
       ...(values.description === undefined ? {} : { description: values.description }),
-      output: invoiceOutput,
+      ...(values.output === undefined ? {} : { output: values.output }),
       ...(values.config === undefined ? {} : { config: values.config }),
     });
-    console.log(`Created ${output}`);
+    console.log(`Created invoice\n${output}`);
     return;
   }
 

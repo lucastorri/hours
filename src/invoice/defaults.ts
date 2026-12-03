@@ -1,3 +1,5 @@
+import type { InvoiceModel } from "./model.ts";
+
 export type InvoiceDefaults = {
   readonly number: string;
   readonly issueDate: string;
@@ -19,6 +21,19 @@ const germanMonths = [
   "Dezember",
 ] as const;
 
+
+const filenamePart = (value: string): string => {
+  const slug = value
+    .normalize("NFKD")
+    .replace(/\p{Mark}/gu, "")
+    .replaceAll("ß", "ss")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  if (slug === "") throw new Error(`cannot use "${value}" in an invoice filename`);
+  return slug;
+};
+
 export const invoiceDefaults = (
   interval: string,
   today = new Date().toISOString().slice(0, 10),
@@ -36,4 +51,17 @@ export const invoiceDefaults = (
     issueDate: today,
     description: `Softwareentwicklung im ${monthName} ${year}`,
   };
+};
+
+export const invoiceFileName = (invoice: InvoiceModel, fallbackClient: string): string => {
+  const interval = invoice.serviceStart.slice(0, 7);
+  const client = filenamePart(invoice.client ?? fallbackClient);
+  const project = invoice.project === undefined ? [] : [filenamePart(invoice.project)];
+  return [
+    invoice.issueDate,
+    filenamePart(invoice.number),
+    client,
+    ...project,
+    interval,
+  ].join("-") + ".pdf";
 };

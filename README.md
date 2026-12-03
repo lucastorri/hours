@@ -90,18 +90,26 @@ Then create one monthly invoice:
 ```sh
 hours invoice \
   --vault 'Work/Client' \
-  --interval 2026-11 \
-  --output ./2026-12-01.pdf
+  --interval 2026-11
 ```
 
 The result is a German-language PDF/A-3 invoice with embedded ZUGFeRD/Factur-X
 EN 16931 XML. Both the XML schema and EN 16931 business rules are validated
-before the file is written. `--interval` and `--output` are required. The
-invoice number defaults to the first day after the service month, the issue
-date defaults to today, and the description defaults to
+before the file is written. `--interval` is required. The invoice number
+defaults to the first day after the service month, the issue date defaults to
+today, and the description defaults to
 `Softwareentwicklung im <German month> <year>`. `--number`, `--date`, and
 `--description` override those defaults. An existing output file is never
 overwritten.
+
+Without `--output`, the invoice is written under the configured
+`outputDirectory`. Pass a directory to `--output` to override that location,
+or a `.pdf` path to choose the exact file. Missing output directories are
+created. Generated names use
+`<date>-<invoice-number>-<client>-<project>-<interval>.pdf`, taking client and
+project from `@client` and `@project`; the configured buyer name is the client
+fallback and an absent project is omitted. The final output line is the
+absolute path of the created PDF.
 
 `@rate` uses `<amount>/hour` for hourly work or `<daily-amount>/day` for a
 daily contract. `hoursPerDay` in the invoice configuration supplies the
@@ -150,7 +158,8 @@ replacing and checking every value:
   },
   "vatRate": 19,
   "hoursPerDay": 8,
-  "dueDays": 10
+  "dueDays": 10,
+  "outputDirectory": "~/Documents/invoices"
 }
 ```
 

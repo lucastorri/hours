@@ -1,8 +1,9 @@
-import { writeFile } from "node:fs/promises";
+import { mkdir, stat, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import path from "node:path";
 import type { HoursDocument } from "../types.ts";
 import { readInvoiceConfig } from "./config.ts";
-import { invoiceDefaults } from "./defaults.ts";
+import { invoiceDefaults, invoiceFileName } from "./defaults.ts";
 import { createInvoiceModel } from "./model.ts";
 import { createInvoicePdf } from "./pdf.ts";
 
@@ -13,13 +14,36 @@ export type WriteInvoiceOptions = {
   readonly issueDate?: string;
   readonly rate?: string;
   readonly description?: string;
-  readonly output: string;
+  readonly output?: string;
   readonly config?: string;
 };
 
+const expandHome = (value: string): string => {
+  if (value === "~") return homedir();
+  if (value.startsWith("~/")) return path.join(homedir(), value.slice(2));
+  return value;
+};
+
+const resolveOutput = async (target: string, filename: string): Promise<string> => {
+  const resolved = path.resolve(expandHome(target));
+  try {
+    const metadata = await stat(resolved);
+    if (metadata.isDirectory()) return path.join(resolved, filename);
+    if (path.extname(resolved).toLowerCase() === ".pdf") return resolved;
+    throw new Error(`invoice output is neither a directory nor a PDF file: ${resolved}`);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+
+  const extension = path.extname(resolved).toLowerCase();
+  if (extension === ".pdf") return resolved;
+  if (extension !== "")
+    throw new Error(`invoice output must be a PDF file or directory, not "${target}"`);
+  await mkdir(resolved, { recursive: true, mode: 0o700 });
+  return path.join(resolved, filename);
+};
+
 export const writeInvoice = async (options: WriteInvoiceOptions): Promise<string> => {
-  if (path.extname(options.output).toLowerCase() !== ".pdf")
-    throw new Error(`invoice output must end in .pdf, not "${options.output}"`);
   const config = await readInvoiceConfig(options.config);
   const defaults = invoiceDefaults(options.interval);
   const invoice = createInvoiceModel(
@@ -33,8 +57,14 @@ export const writeInvoice = async (options: WriteInvoiceOptions): Promise<string
     },
     config,
   );
+  const outputTarget = options.output ?? config.outputDirectory;
+  if (outputTarget === undefined)
+    throw new Error("invoice output is required; pass --output or set invoice config.outputDirectory");
   const pdf = await createInvoicePdf(config, invoice);
-  const output = path.resolve(options.output);
+  const output = await resolveOutput(
+    outputTarget,
+    invoiceFileName(invoice, config.buyer.name),
+  );
   try {
     await writeFile(output, pdf, { flag: "wx", mode: 0o600 });
   } catch (error) {
