@@ -106,7 +106,7 @@ Without `--output`, the invoice is written under the configured
 `outputDirectory`. Pass a directory to `--output` to override that location,
 or a `.pdf` path to choose the exact file. Missing output directories are
 created. Generated names use
-`<date>-<invoice-number>-<client>-<project>-<interval>.pdf`, taking client and
+`<invoice-number>-<client>-<project>-<interval>.pdf`, taking client and
 project from `@client` and `@project`; the configured buyer name is the client
 fallback and an absent project is omitted. The final output line is the
 absolute path of the created PDF.

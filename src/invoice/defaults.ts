@@ -58,7 +58,6 @@ export const invoiceFileName = (invoice: InvoiceModel, fallbackClient: string): 
   const client = filenamePart(invoice.client ?? fallbackClient);
   const project = invoice.project === undefined ? [] : [filenamePart(invoice.project)];
   return [
-    invoice.issueDate,
     filenamePart(invoice.number),
     client,
     ...project,

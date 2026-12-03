@@ -151,10 +151,10 @@ test("invoice defaults follow the service month and cross year boundaries", () =
   });
 });
 
-test("invoice filenames use the date, number, client, project, and interval", () => {
+test("invoice filenames use the number, client, project, and interval", () => {
   assert.equal(
     invoiceFileName(invoice, "Fallback Client"),
-    "2026-11-30-2026-12-end-client-dispatching-2026-11.pdf",
+    "2026-12-end-client-dispatching-2026-11.pdf",
   );
 });
 
@@ -178,7 +178,7 @@ test("invoice output accepts directories and falls back to the configured direct
       configuredOutput,
       join(
         configuredDirectory,
-        "2026-12-03-2026-12-01-end-client-dispatching-2026-11.pdf",
+        "2026-12-01-end-client-dispatching-2026-11.pdf",
       ),
     );
     assert.equal((await readFile(configuredOutput)).subarray(0, 5).toString("ascii"), "%PDF-");
@@ -195,7 +195,7 @@ test("invoice output accepts directories and falls back to the configured direct
       explicitOutput,
       join(
         explicitDirectory,
-        "2026-12-04-2026-12-01-end-client-dispatching-2026-11.pdf",
+        "2026-12-01-end-client-dispatching-2026-11.pdf",
       ),
     );
 
