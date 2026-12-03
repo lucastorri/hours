@@ -119,6 +119,10 @@ rate as its quantity and unit price. `--rate` overrides `@rate` for an
 exceptional invoice; an amount without a basis is accepted there as an hourly
 rate for compatibility.
 
+`@start` also limits the first invoice's service period. For example,
+`@start=2026-11-09` renders 9–30 November for the November invoice; later
+monthly invoices begin on the first day of their month.
+
 Invoice identity, recipient, tax, and payment data live outside the repository
 at `${XDG_CONFIG_HOME:-~/.config}/hours/invoice.json`. Use `--config <path>` to
 select another file. Start with `reviewed: false`; change it to `true` only after

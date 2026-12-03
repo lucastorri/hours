@@ -133,14 +133,22 @@ export const createInvoiceModel = (
   const gross = net.plus(vat);
 
   const issueDate = canonicalDate(request.issueDate, "date");
+  const serviceEnd = monthEnd(request.interval);
+  const intervalStart = `${request.interval}-01`;
+  const configuredStart = directiveValue(request.document, "start");
+  const projectStart =
+    configuredStart === undefined ? intervalStart : canonicalDate(configuredStart, "@start");
+  if (projectStart > serviceEnd)
+    throw new Error(`@start ${projectStart} is after invoice interval ${request.interval}`);
+  const serviceStart = projectStart > intervalStart ? projectStart : intervalStart;
   const client = directiveValue(request.document, "client");
   const project = directiveValue(request.document, "project");
   return {
     number: oneLine(request.number, "invoice number"),
     issueDate,
     dueDate: addDays(issueDate, config.dueDays),
-    serviceStart: `${request.interval}-01`,
-    serviceEnd: monthEnd(request.interval),
+    serviceStart,
+    serviceEnd,
     description: oneLine(request.description, "description"),
     ...(client === undefined ? {} : { client }),
     ...(project === undefined ? {} : { project }),

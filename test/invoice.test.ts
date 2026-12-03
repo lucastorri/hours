@@ -48,14 +48,15 @@ const document: HoursDocument = {
   version: 1,
   source: { kind: "vault", path: "Work/Example.hours" },
   directives: [
-    { line: 1, name: "client", value: "End Client" },
-    { line: 2, name: "project", value: "Dispatching" },
-    { line: 3, name: "rate", value: "135/hour" },
+    { line: 1, name: "start", value: "2026-11-09" },
+    { line: 2, name: "client", value: "End Client" },
+    { line: 3, name: "project", value: "Dispatching" },
+    { line: 4, name: "rate", value: "135/hour" },
   ],
   entries: [
-    { line: 4, date: "2026-11-03", hours: 80, description: "Implementation" },
-    { line: 5, date: "2026-11-18", hours: 24.5, description: "Review" },
-    { line: 6, date: "2026-12-01", hours: 8, description: "Next month" },
+    { line: 5, date: "2026-11-10", hours: 80, description: "Implementation" },
+    { line: 6, date: "2026-11-18", hours: 24.5, description: "Review" },
+    { line: 7, date: "2026-12-01", hours: 8, description: "Next month" },
   ],
 };
 
@@ -76,7 +77,8 @@ const dailyInvoice = createInvoiceModel(
     document: {
       ...document,
       directives: [
-        { line: 1, name: "rate", value: "1080/day" },
+        { line: 1, name: "start", value: "2026-11-09" },
+        { line: 2, name: "rate", value: "1080/day" },
       ],
     },
     interval: "2026-11",
@@ -97,6 +99,7 @@ test("invoice calculation uses the selected month and rounds VAT to cents", () =
       vat: invoice.vat,
       gross: invoice.gross,
       dueDate: invoice.dueDate,
+      serviceStart: invoice.serviceStart,
       serviceEnd: invoice.serviceEnd,
     },
     {
@@ -107,6 +110,7 @@ test("invoice calculation uses the selected month and rounds VAT to cents", () =
       vat: 2_680.43,
       gross: 16_787.93,
       dueDate: "2026-12-10",
+      serviceStart: "2026-11-09",
       serviceEnd: "2026-11-30",
     },
   );
