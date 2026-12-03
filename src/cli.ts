@@ -24,10 +24,10 @@ Input:
   -t, --interval <YYYY-MM>      include one month only
 
 Invoice:
-      --number <value>           unique invoice number
+      --number <value>           invoice number (default: next month's first day)
       --date <YYYY-MM-DD>        issue date (default: today)
       --rate <rate[/basis]>      override @rate; e.g. 135/hour or 850/day
-      --description <text>      invoiced service, as one line
+      --description <text>      invoiced service (default: interval in German)
       --output <path.pdf>       new PDF to create; existing files are refused
       --config <path>           invoice and hours-per-day configuration
 
@@ -97,17 +97,15 @@ const main = async (): Promise<void> => {
 
   if (positionals[0] === "invoice" && positionals.length === 1) {
     const interval = required(values.interval, "--interval");
-    const number = required(values.number, "--number");
-    const description = required(values.description, "--description");
     const invoiceOutput = required(values.output, "--output");
     const document = await loadDocument();
     const output = await writeInvoice({
       document,
       interval,
-      number,
-      issueDate: values.date ?? new Date().toISOString().slice(0, 10),
+      ...(values.number === undefined ? {} : { number: values.number }),
+      ...(values.date === undefined ? {} : { issueDate: values.date }),
       ...(values.rate === undefined ? {} : { rate: values.rate }),
-      description,
+      ...(values.description === undefined ? {} : { description: values.description }),
       output: invoiceOutput,
       ...(values.config === undefined ? {} : { config: values.config }),
     });

@@ -91,17 +91,17 @@ Then create one monthly invoice:
 hours invoice \
   --vault 'Work/Client' \
   --interval 2026-11 \
-  --number 2026-12-01 \
-  --date 2026-12-01 \
-  --description 'Softwareentwicklung im November 2026' \
   --output ./2026-12-01.pdf
 ```
 
 The result is a German-language PDF/A-3 invoice with embedded ZUGFeRD/Factur-X
 EN 16931 XML. Both the XML schema and EN 16931 business rules are validated
-before the file is written. `--interval`, `--number`, `--description`, and
-`--output` are required; `--date` defaults to today. An existing output file
-is never overwritten.
+before the file is written. `--interval` and `--output` are required. The
+invoice number defaults to the first day after the service month, the issue
+date defaults to today, and the description defaults to
+`Softwareentwicklung im <German month> <year>`. `--number`, `--date`, and
+`--description` override those defaults. An existing output file is never
+overwritten.
 
 `@rate` uses `<amount>/hour` for hourly work or `<daily-amount>/day` for a
 daily contract. `hoursPerDay` in the invoice configuration supplies the
@@ -158,8 +158,9 @@ replacing and checking every value:
 The optional `buyer.reference` holds a purchase-order, customer, or routing
 reference when the client requires one.
 
-The invoice number is explicit because it belongs to the seller's unique
-numbering system; this tool does not invent or keep that accounting sequence.
+The derived invoice number follows this project's one-invoice-per-month
+convention without storing an accounting sequence. Use `--number` when that
+convention does not apply; uniqueness remains the seller's responsibility.
 The configuration gate prevents the old generator's stale personal data from
 being copied silently. Format validation cannot verify that business facts
 such as addresses, tax treatment, service description, or invoice number are
